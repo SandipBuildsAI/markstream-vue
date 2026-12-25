@@ -573,8 +573,9 @@ function handleCheckboxLike(state: InlineParseState, content: string): boolean {
     state.index++
     return true
   }
-  // If the first non-space/']' char is x/X treat as a checkbox input
-  if (w && /x/i.test(w[0])) {
+  // Only the marker itself is a checkbox input: `[x]`, or `[x` while it is being
+  // typed. `[XML] parser` is text.
+  if (w && /^x\]?$/i.test(_content)) {
     const checked = w[0] === 'x' || w[0] === 'X'
     state.pushParsed({
       type: 'checkbox_input',
