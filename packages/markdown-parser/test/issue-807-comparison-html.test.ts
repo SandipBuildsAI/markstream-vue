@@ -47,6 +47,24 @@ describe('issue #807 comparison operators are not HTML tags', () => {
     }
   })
 
+  it.each([
+    'When `left` < `right`, go on',
+    'if n < **10** then *stop*',
+    'for i<`n` do',
+    'see < https://example.com now',
+    'a <\nb',
+    '| `a` < `b` | yes |\n|---|---|\n| `c` < $d$ | no |',
+  ])('keeps the text after a comparison with inline content while streaming: %s', (markdown) => {
+    const final = parseMarkdownToStructure(markdown, getMarkdown(), { final: true })
+    expect(JSON.stringify(final)).toContain('<')
+    expect(parseMarkdownToStructure(markdown, getMarkdown(), { final: false })).toEqual(final)
+  })
+
+  it('still hides an autolink that is being typed', () => {
+    const nodes = parseMarkdownToStructure('see <https://example.com', getMarkdown(), { final: false })
+    expect(nodes).toMatchObject([{ type: 'paragraph', children: [{ type: 'text', content: 'see ' }] }])
+  })
+
   it('still hides a typed tag prefix that has no tag boundary yet', () => {
     const nodes = parseMarkdownToStructure('see <fo', getMarkdown(), { final: false })
     expect(textOf(nodes[0])).toBe('see')
