@@ -11,6 +11,7 @@ import {
   getAsteriskRunInfo,
   hasOnlyEscapedAsterisks,
   isEmphasisOpenDelimiter,
+  isStrongCloseDelimiter,
   isStrongOpenDelimiter,
   isTripleAsteriskInnerText,
   isWordChar,
@@ -192,7 +193,8 @@ function handleEmphasis(state: InlineParseState, content: string, token: Markdow
         }
       }
     }
-    if (!isStrongOpenDelimiter(content, openIdx)) {
+    // `****` is not an empty strong emphasis: a run that would close itself is text.
+    if (!isStrongOpenDelimiter(content, openIdx) || (runInfo.len >= 4 && isStrongCloseDelimiter(content, openIdx + 2))) {
       const literalRun = content.slice(openIdx, openIdx + runInfo.len)
       state.pushText(literalRun, literalRun)
       const afterContent = content.slice(openIdx + runInfo.len)
@@ -216,11 +218,6 @@ function handleEmphasis(state: InlineParseState, content: string, token: Markdow
         state.index++
         return true
       }
-      if (!inner && runInfo.len >= 4 && runInfo.intraword) {
-        state.pushText(content.slice(beforeText.length), content.slice(beforeText.length))
-        state.index++
-        return true
-      }
     }
     else {
       // no closing pair found: decide behavior based on strict option.
@@ -239,15 +236,6 @@ function handleEmphasis(state: InlineParseState, content: string, token: Markdow
       // 非严格模式（原行为）：mid-state, take rest as inner
       inner = content.slice(openIdx + 2)
       after = ''
-    }
-    // Special case: if the matched strong is empty (e.g., `****`) and the
-    // remaining content is also just asterisks, treat the entire thing as text
-    // to avoid creating empty strong nodes from escaped asterisks.
-    if (!inner && /^\*+$/.test(after)) {
-      // The entire content is just asterisks, treat as text
-      state.pushText(content, content)
-      state.index++
-      return true
     }
     const { node } = parseStrongToken([
       { type: 'strong_open', tag: 'strong', content: '', markup: '**', info: '', meta: null },

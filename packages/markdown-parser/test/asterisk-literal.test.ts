@@ -41,6 +41,19 @@ describe('asterisk masking literals', () => {
     expect(collect(nodes as any, 'emphasis').length).toBe(0)
   })
 
+  it.each([
+    'Card: **** **** **** 1234',
+    'Rating: ***** (5 of 5)',
+    'Rating: *****',
+    '**** is not an empty strong emphasis',
+  ])('keeps a free-standing run of asterisks literal: %s', (markdown) => {
+    for (const final of [true, false]) {
+      expect(parseMarkdownToStructure(markdown, md, { final })).toMatchObject([
+        { type: 'paragraph', children: [{ type: 'text', content: markdown, raw: markdown }] },
+      ])
+    }
+  })
+
   it('does not break normal strong parsing in full markdown pipeline', () => {
     const markdown = 'foo**bar**baz'
     const nodes = parseMarkdownToStructure(markdown, md)
