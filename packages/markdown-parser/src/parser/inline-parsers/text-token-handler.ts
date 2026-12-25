@@ -458,12 +458,15 @@ function handleTextTokenPart(state: InlineParseState, token: MarkdownToken): str
   const markerFlags = content === rawContent
     ? rawMarkerFlags
     : getInlineTextMarkerFlags(content)
-  if (token.content === '<' || (content === '1' && state.tokens[state.index - 1]?.tag === 'br')) {
+  // A final parse has no more input coming, so a lone marker is text there. While
+  // streaming it may still be completed and stays hidden.
+  const isFinal = state.options?.final === true
+  if (!isFinal && (token.content === '<' || (content === '1' && state.tokens[state.index - 1]?.tag === 'br'))) {
     state.index++
     return
   }
   // math 公式 $ 只出现一个并且在末尾，优化掉
-  const dollarIndex = (markerFlags & INLINE_TEXT_MARKER_DOLLAR) !== 0
+  const dollarIndex = !isFinal && (markerFlags & INLINE_TEXT_MARKER_DOLLAR) !== 0
     ? content.indexOf('$')
     : -1
   if (dollarIndex !== -1 && dollarIndex === content.lastIndexOf('$') && content.endsWith('$'))
@@ -533,8 +536,9 @@ function handleTextTokenPart(state: InlineParseState, token: MarkdownToken): str
   if ((markerFlags & INLINE_TEXT_MARKER_OPEN_BRACKET) !== 0 && handleCheckboxLike(state, content))
     return
   const preToken = state.tokens[state.index - 1]
-  if (((markerFlags & INLINE_TEXT_MARKER_OPEN_BRACKET) !== 0 && content === '[' && !nextToken?.markup?.includes('*') && !hasEscapedMarkup(token, '\\['))
-    || ((markerFlags & INLINE_TEXT_MARKER_CLOSE_BRACKET) !== 0 && content === ']' && !preToken?.markup?.includes('*') && !hasEscapedMarkup(token, '\\]'))) {
+  if (!isFinal
+    && (((markerFlags & INLINE_TEXT_MARKER_OPEN_BRACKET) !== 0 && content === '[' && !nextToken?.markup?.includes('*') && !hasEscapedMarkup(token, '\\['))
+      || ((markerFlags & INLINE_TEXT_MARKER_CLOSE_BRACKET) !== 0 && content === ']' && !preToken?.markup?.includes('*') && !hasEscapedMarkup(token, '\\]')))) {
     state.index++
     return
   }
@@ -570,6 +574,9 @@ function handleCheckboxLike(state: InlineParseState, content: string): boolean {
   const _content = content.slice(1)
   const w = _content.match(/[^\s\]]/)
   if (w === null) {
+    // `[` can no longer become a task marker in a final parse.
+    if (state.options?.final === true)
+      return false
     state.index++
     return true
   }
