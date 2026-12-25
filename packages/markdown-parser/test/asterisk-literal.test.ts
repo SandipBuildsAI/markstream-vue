@@ -74,6 +74,19 @@ describe('asterisk masking literals', () => {
     }
   })
 
+  it.each([
+    ['**Volume:** 2 * 2 * 2 = 8', ' 2 * 2 * 2 = 8'],
+    ['`total` 3 * 3 * 3 * 3 = 81', ' 3 * 3 * 3 * 3 = 81'],
+    ['[Cron](https://example.com) * * * * * runs every minute', ' * * * * * runs every minute'],
+    ['**Globs:** ** ** and more', ' ** ** and more'],
+  ])('keeps repeated text around spaced asterisks after other inline content: %s', (markdown, expected) => {
+    for (const final of [false, true]) {
+      const [paragraph] = parseMarkdownToStructure(markdown, md, { final }) as any[]
+      expect(paragraph.children).toHaveLength(2)
+      expect(paragraph.children[1]).toMatchObject({ type: 'text', content: expected, raw: expected })
+    }
+  })
+
   it('keeps asterisks literal when the candidate emphasis closer follows whitespace', () => {
     for (const markdown of [
       '3 *4 * 5',

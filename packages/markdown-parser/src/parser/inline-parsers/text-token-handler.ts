@@ -488,8 +488,9 @@ function handleTextTokenPart(state: InlineParseState, token: MarkdownToken): str
     // replace the existing text tail when the incoming token clearly starts
     // with that exact tail; otherwise keep the previous text nodes so later
     // inline parsing (for example an opening backtick) cannot accidentally
-    // drop the already-rendered sibling text.
-    if (content.startsWith(trailingTextContent)) {
+    // drop the already-rendered sibling text. The rest of a token that was split
+    // at an asterisk is not resent, even when it repeats the tail (` 2 * 2 * 2`).
+    if (isCurrentStreamToken(state, token) && content.startsWith(trailingTextContent)) {
       state.currentTextNode = null
       state.result.length = trailingTextStart
     }
