@@ -195,7 +195,7 @@ export function isStrongOpenDelimiter(content: string, index: number) {
   return !(isPunctuationChar(next) && !isCjkOpeningPunctuation(next, prev) && !!prev && !isWhitespaceChar(prev) && !isPunctuationChar(prev))
 }
 
-function isStrongCloseDelimiter(content: string, index: number) {
+export function isStrongCloseDelimiter(content: string, index: number) {
   const prev = index > 0 ? content[index - 1] : undefined
   const next = content[index + 2]
 
